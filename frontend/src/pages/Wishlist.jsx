@@ -1,0 +1,6 @@
+import { Heart, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import api from '../services/api'
+
+export default function Wishlist() { const [items, setItems] = useState([]); useEffect(() => { api.get('/wishlist').then(({ data }) => setItems(data)).catch(() => setItems([])) }, []); async function remove(productId) { await api.delete(`/wishlist/${productId}`); setItems(items.filter((item) => item.product_id !== productId)) } return <section className="mx-auto max-w-7xl px-5 py-14 lg:px-10 lg:py-20"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#c96e4b]">Saved pieces</p><h1 className="font-serif text-5xl">Your wishlist.</h1><div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{items.map((item) => <article key={item.id} className="border border-[#d6d0c6] p-5"><Heart size={17} className="text-[#c96e4b]" /><p className="mt-5 text-sm">Product #{item.product_id}</p><div className="mt-5 flex justify-between"><Link to={`/products/${item.product_id}`} className="text-xs font-bold uppercase tracking-[0.14em]">View</Link><button onClick={() => remove(item.product_id)} aria-label="Remove wishlist item"><Trash2 size={15} /></button></div></article>)}{!items.length && <p className="text-sm text-[#6d7d75]">Save pieces you want to return to.</p>}</div></section> }

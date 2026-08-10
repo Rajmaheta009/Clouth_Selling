@@ -1,0 +1,93 @@
+# Full-Featured E-Commerce Database & Tech Stack Reference
+# Target Reference: Clothing / Ethnic Wear Store (e.g., Pehrin style)
+
+## 1. Recommended Tech Stack
+- Frontend: Next.js (React) - Recommended for SEO and Server-Side Rendering (SSR)
+- Backend: Node.js (Express.js) or Python (FastAPI)
+- Database: PostgreSQL (Best for relational e-commerce data integrity, transactions, and structure)
+
+## 2. Complete Database Schema (10 Core Tables)
+
+### 1. users
+- id (Primary Key)
+- first_name (VARCHAR)
+- last_name (VARCHAR)
+- email (VARCHAR, Unique)
+- password_hash (VARCHAR)
+- phone (VARCHAR)
+- role (ENUM: 'customer', 'admin')
+- created_at (TIMESTAMP)
+
+### 2. addresses
+- id (Primary Key)
+- user_id (Foreign Key -> users.id)
+- address_line_1 (VARCHAR)
+- address_line_2 (VARCHAR, Optional)
+- city (VARCHAR)
+- state (VARCHAR)
+- postal_code (VARCHAR)
+- country (VARCHAR)
+- is_default (BOOLEAN)
+
+### 3. categories
+- id (Primary Key)
+- name (VARCHAR)
+- slug (VARCHAR, Unique)
+- parent_id (INT, Self-Referencing Foreign Key for subcategories)
+- image_url (TEXT)
+
+### 4. products
+- id (Primary Key)
+- category_id (Foreign Key -> categories.id)
+- title (VARCHAR)
+- slug (VARCHAR, Unique)
+- description (TEXT)
+- fabric_details (TEXT)
+- is_featured (BOOLEAN)
+- created_at (TIMESTAMP)
+
+### 5. product_variants
+- id (Primary Key)
+- product_id (Foreign Key -> products.id)
+- size (VARCHAR - e.g., 'XS', 'S', 'M', 'L', 'XL')
+- color (VARCHAR)
+- sku (VARCHAR, Unique)
+- price (DECIMAL)
+- compare_at_price (DECIMAL - slashed original price)
+- stock_quantity (INT)
+
+### 6. product_images
+- id (Primary Key)
+- product_id (Foreign Key -> products.id)
+- image_url (TEXT)
+- is_primary (BOOLEAN)
+- sort_order (INT)
+
+### 7. carts & cart_items
+- carts: id, user_id (Nullable for guests), created_at
+- cart_items: id, cart_id, product_variant_id, quantity
+
+### 8. orders
+- id (Primary Key)
+- user_id (Foreign Key -> users.id)
+- total_amount (DECIMAL)
+- discount_amount (DECIMAL)
+- payment_status (ENUM: 'pending', 'paid', 'failed')
+- order_status (ENUM: 'processing', 'shipped', 'delivered', 'cancelled')
+- shipping_address_snapshot (JSON)
+- created_at (TIMESTAMP)
+
+### 9. order_items
+- id (Primary Key)
+- order_id (Foreign Key -> orders.id)
+- product_variant_id (Foreign Key -> product_variants.id)
+- quantity (INT)
+- price_at_purchase (DECIMAL)
+
+### 10. coupons
+- id (Primary Key)
+- code (VARCHAR, Unique)
+- discount_type (ENUM: 'percentage', 'fixed')
+- discount_value (DECIMAL)
+- min_order_value (DECIMAL)
+- expires_at (TIMESTAMP)

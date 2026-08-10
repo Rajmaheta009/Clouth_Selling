@@ -1,5 +1,6 @@
 # Environment files
 .env
+.txt
 .env.*
 !.env.example
 

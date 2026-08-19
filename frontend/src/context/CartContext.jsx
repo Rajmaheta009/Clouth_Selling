@@ -43,18 +43,22 @@ export function CartProvider({ children }) {
 
   async function updateItem(itemId, quantity) {
     const { data } = await api.put(`/cart/items/${itemId}`, { quantity }, { headers: headers() })
+    saveSession(data.session_id)
     setCart(data)
     return data
   }
 
   async function removeItem(itemId) {
     const { data } = await api.delete(`/cart/items/${itemId}`, { headers: headers() })
+    saveSession(data.session_id)
     setCart(data)
     return data
   }
 
   async function clearCart() {
-    await api.delete('/cart', { headers: headers() })
+    try {
+      await api.delete('/cart', { headers: headers() })
+    } catch (_) {}
     setCart({ items: [], subtotal: '0.00', item_count: 0 })
   }
 

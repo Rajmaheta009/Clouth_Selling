@@ -15,9 +15,7 @@ def cart_error(error: CartError) -> HTTPException:
 
 
 def owner(user: User | None, session_id: str | None) -> tuple[int | None, str | None]:
-    if user:
-        return user.id, None
-    return None, session_id
+    return (user.id if user else None), session_id
 
 
 @router.get("", response_model=CartResponse)

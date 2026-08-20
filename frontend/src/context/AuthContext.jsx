@@ -43,6 +43,7 @@ export function AuthProvider({ children }) {
         await api.post("/auth/logout", { refresh_token: refreshToken });
     } finally {
       clearTokens();
+      localStorage.removeItem("friends_brand_cart_session");
       setUser(null);
     }
   }

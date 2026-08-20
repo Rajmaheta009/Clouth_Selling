@@ -111,7 +111,7 @@ export default function Checkout() {
           if (!paymentData.public_key || !window.Razorpay) {
             // Razorpay test fallback if keys are empty in dev
             setMessage('Razorpay payment gateway initialized in test mode.')
-            await refreshCart()
+            await clearCart()
             navigate(`/account/orders/${order.id}`)
             return
           }
@@ -137,16 +137,16 @@ export default function Checkout() {
                   razorpay_payment_id: response.razorpay_payment_id,
                   razorpay_signature: response.razorpay_signature,
                 })
-                await refreshCart()
+                await clearCart()
                 navigate(`/account/orders/${order.id}`)
               } catch (verifyErr) {
                 setMessage(verifyErr.response?.data?.detail || 'Payment verification failed.')
               }
             },
             modal: {
-              ondismiss: function () {
+              ondismiss: async function () {
                 setMessage('Payment was cancelled. You can complete it from your Orders page.')
-                refreshCart()
+                await clearCart()
                 navigate(`/account/orders/${order.id}`)
               },
             },
@@ -157,14 +157,14 @@ export default function Checkout() {
           return
         } catch (payErr) {
           setMessage(payErr.response?.data?.detail || 'Could not initiate Razorpay payment.')
-          await refreshCart()
+          await clearCart()
           navigate(`/account/orders/${order.id}`)
           return
         }
       }
 
       // COD order success
-      await refreshCart()
+      await clearCart()
       navigate(`/account/orders/${order.id}`)
     } catch (error) {
       setMessage(error.response?.data?.detail || 'We could not create your order. Please check item availability.')

@@ -7,13 +7,13 @@ from app.models.commerce import Cart, CartItem
 
 def get_cart(db: Session, *, user_id: int | None, session_id: str | None) -> Cart | None:
     if user_id is not None:
-        query = select(Cart).where(Cart.user_id == user_id)
+        query = select(Cart).where(Cart.user_id == user_id).order_by(Cart.updated_at.desc())
     elif session_id:
-        query = select(Cart).where(Cart.session_id == session_id, Cart.user_id.is_(None))
+        query = select(Cart).where(Cart.session_id == session_id, Cart.user_id.is_(None)).order_by(Cart.updated_at.desc())
     else:
         return None
     query = query.options(selectinload(Cart.items).selectinload(CartItem.product_variant).selectinload(ProductVariant.product))
-    return db.scalar(query)
+    return db.scalars(query).first()
 
 
 def get_cart_item(db: Session, cart_id: int, item_id: int) -> CartItem | None:

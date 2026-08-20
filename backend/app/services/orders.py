@@ -44,7 +44,7 @@ def create_order(db: Session, user: User, payload: OrderCreate) -> Order:
     existing = db.scalar(select(Order).where(Order.user_id == user.id, Order.order_number == payload.idempotency_key).options(selectinload(Order.items), selectinload(Order.shipping_address)))
     if existing:
         return existing
-    cart = db.scalar(select(Cart).where(Cart.user_id == user.id).options(selectinload(Cart.items).selectinload(CartItem.product_variant).selectinload(ProductVariant.product)))
+    cart = db.scalars(select(Cart).where(Cart.user_id == user.id).options(selectinload(Cart.items).selectinload(CartItem.product_variant).selectinload(ProductVariant.product)).order_by(Cart.updated_at.desc())).first()
     if not cart or not cart.items:
         raise OrderError("Your cart is empty")
     subtotal = Decimal("0.00")
@@ -71,6 +71,8 @@ def create_order(db: Session, user: User, payload: OrderCreate) -> Order:
     if coupon and discount:
         coupon.used_count += 1
     db.add(order)
+    for item in list(cart.items):
+        db.delete(item)
     cart.items.clear()
     db.commit()
     return get_order(db, order.id)  # type: ignore[return-value]

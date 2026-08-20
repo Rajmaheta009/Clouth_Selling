@@ -13,21 +13,29 @@ class EngagementError(Exception):
     pass
 
 
+def _wishlist_options():
+    return (
+        selectinload(Wishlist.product).selectinload(Product.images),
+        selectinload(Wishlist.product).selectinload(Product.variants),
+        selectinload(Wishlist.product).selectinload(Product.category),
+        selectinload(Wishlist.product).selectinload(Product.collections),
+    )
+
+
 def list_wishlist(db: Session, user_id: int) -> list[Wishlist]:
-    return list(db.scalars(select(Wishlist).where(Wishlist.user_id == user_id).options(selectinload(Wishlist.product))))
+    return list(db.scalars(select(Wishlist).where(Wishlist.user_id == user_id).options(*_wishlist_options()).order_by(Wishlist.created_at.desc())))
 
 
 def add_wishlist(db: Session, user_id: int, product_id: int) -> Wishlist:
     if not db.get(Product, product_id):
         raise EngagementError("Product not found")
-    existing = db.scalar(select(Wishlist).where(Wishlist.user_id == user_id, Wishlist.product_id == product_id))
+    existing = db.scalar(select(Wishlist).where(Wishlist.user_id == user_id, Wishlist.product_id == product_id).options(*_wishlist_options()))
     if existing:
         return existing
     item = Wishlist(user_id=user_id, product_id=product_id)
     db.add(item)
     db.commit()
-    db.refresh(item)
-    return item
+    return db.scalar(select(Wishlist).where(Wishlist.id == item.id).options(*_wishlist_options()))  # type: ignore[return-value]
 
 
 def remove_wishlist(db: Session, user_id: int, product_id: int) -> None:
@@ -44,8 +52,17 @@ def list_reviews(db: Session, product_id: int) -> list[Review]:
 def add_review(db: Session, user: User, product_id: int, payload: ReviewCreate) -> Review:
     if not db.get(Product, product_id):
         raise EngagementError("Product not found")
-    order = db.scalar(select(Order).where(Order.user_id == user.id, Order.status == OrderStatus.DELIVERED, Order.items.any(OrderItem.product_variant.has(ProductVariant.product_id == product_id))))
-    review = Review(user_id=user.id, product_id=product_id, order_id=order.id if order else None, rating=payload.rating, title=payload.title, comment=payload.comment, is_verified_purchase=order is not None, is_approved=False)
+    order = db.scalar(select(Order).where(Order.user_id == user.id, Order.items.any(OrderItem.product_variant.has(ProductVariant.product_id == product_id))))
+    review = Review(
+        user_id=user.id,
+        product_id=product_id,
+        order_id=order.id if order else None,
+        rating=payload.rating,
+        title=payload.title,
+        comment=payload.comment,
+        is_verified_purchase=order is not None,
+        is_approved=True,
+    )
     db.add(review)
     db.commit()
     db.refresh(review)

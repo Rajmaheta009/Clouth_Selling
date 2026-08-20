@@ -81,3 +81,18 @@ def logout(db: Session, raw_refresh_token: str) -> None:
     if stored and not stored.revoked_at:
         stored.revoked_at = datetime.now(UTC)
         db.commit()
+
+
+def update_profile(db: Session, user: User, name: str, phone: str | None) -> User:
+    user.name = name
+    user.phone = phone
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def change_password(db: Session, user: User, current_password: str, new_password: str) -> None:
+    if not verify_password(current_password, user.password_hash):
+        raise AuthError("Current password is incorrect")
+    user.password_hash = hash_password(new_password)
+    db.commit()

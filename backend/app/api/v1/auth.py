@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from app.api.v1.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import LoginRequest, LogoutRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse
-from app.services.auth import AuthError, login, logout, refresh, register
+from app.schemas.auth import LoginRequest, LogoutRequest, PasswordChangeRequest, ProfileUpdateRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse
+from app.services.auth import AuthError, change_password, login, logout, refresh, register, update_profile
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -46,3 +46,17 @@ def logout_user(payload: LogoutRequest, db: Session = Depends(get_db)) -> None:
 @router.get("/me", response_model=UserResponse)
 def current_user(user: User = Depends(get_current_user)) -> User:
     return user
+
+
+@router.put("/profile", response_model=UserResponse)
+def update_user_profile(payload: ProfileUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    return update_profile(db, user, payload.name, payload.phone)
+
+
+@router.put("/password", status_code=status.HTTP_200_OK)
+def update_user_password(payload: PasswordChangeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict[str, str]:
+    try:
+        change_password(db, user, payload.current_password, payload.new_password)
+        return {"message": "Password updated successfully"}
+    except AuthError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error

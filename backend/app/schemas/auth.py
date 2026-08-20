@@ -51,6 +51,21 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class ProfileUpdateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        return value.strip()
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class ApiResponse(BaseModel):
     success: bool = True
     message: str

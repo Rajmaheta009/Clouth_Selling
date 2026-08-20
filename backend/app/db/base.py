@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated
 
 from enum import StrEnum
@@ -29,7 +29,7 @@ UpdatedAt = Annotated[
     mapped_column(
         nullable=False,
         server_default=func.now(),
-        onupdate=datetime.utcnow,
+        onupdate=func.now(),
     ),
 ]
 

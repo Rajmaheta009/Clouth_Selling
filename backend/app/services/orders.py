@@ -41,7 +41,7 @@ def validate_coupon(db: Session, code: str, subtotal: Decimal) -> CouponValidate
 
 
 def create_order(db: Session, user: User, payload: OrderCreate) -> Order:
-    existing = db.scalar(select(Order).where(Order.user_id == user.id, Order.order_number == payload.idempotency_key))
+    existing = db.scalar(select(Order).where(Order.user_id == user.id, Order.order_number == payload.idempotency_key).options(selectinload(Order.items), selectinload(Order.shipping_address)))
     if existing:
         return existing
     cart = db.scalar(select(Cart).where(Cart.user_id == user.id).options(selectinload(Cart.items).selectinload(CartItem.product_variant).selectinload(ProductVariant.product)))
@@ -54,6 +54,9 @@ def create_order(db: Session, user: User, payload: OrderCreate) -> Order:
             raise OrderError("One or more items are no longer available")
         item.price = variant.sale_price if variant.sale_price is not None else variant.price
         subtotal += item.price * item.quantity
+        variant.stock_quantity -= item.quantity
+        if variant.inventory:
+            variant.inventory.quantity = max(0, variant.inventory.quantity - item.quantity)
     coupon = db.scalar(select(Coupon).where(Coupon.code == payload.coupon_code.strip().upper())) if payload.coupon_code else None
     discount = _discount(coupon, subtotal)
     shipping = Decimal("0.00") if subtotal - discount >= Decimal("2500") else Decimal("100.00")
@@ -70,16 +73,33 @@ def create_order(db: Session, user: User, payload: OrderCreate) -> Order:
     db.add(order)
     cart.items.clear()
     db.commit()
-    db.refresh(order)
-    return order
+    return get_order(db, order.id)  # type: ignore[return-value]
 
 
 def list_orders(db: Session, user_id: int) -> list[Order]:
-    return list(db.scalars(select(Order).where(Order.user_id == user_id).options(selectinload(Order.items)).order_by(Order.created_at.desc())))
+    return list(db.scalars(select(Order).where(Order.user_id == user_id).options(selectinload(Order.items), selectinload(Order.shipping_address)).order_by(Order.created_at.desc())))
 
 
 def get_order(db: Session, order_id: int, user_id: int | None = None) -> Order | None:
-    query = select(Order).where(Order.id == order_id).options(selectinload(Order.items))
+    query = select(Order).where(Order.id == order_id).options(selectinload(Order.items), selectinload(Order.shipping_address))
     if user_id is not None:
         query = query.where(Order.user_id == user_id)
     return db.scalar(query)
+
+
+def update_order_status_service(db: Session, order_id: int, new_status: OrderStatus) -> Order:
+    order = get_order(db, order_id)
+    if not order:
+        raise OrderError("Order not found")
+    old_status = order.status
+    order.status = new_status
+    if new_status == OrderStatus.CANCELLED and old_status != OrderStatus.CANCELLED:
+        for item in order.items:
+            variant = db.get(ProductVariant, item.product_variant_id)
+            if variant:
+                variant.stock_quantity += item.quantity
+                if variant.inventory:
+                    variant.inventory.quantity += item.quantity
+    db.commit()
+    db.refresh(order)
+    return order

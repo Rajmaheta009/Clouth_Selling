@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -7,6 +8,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
+from app.db.init_db import init_db_and_tables
 from app.api.v1.auth import router as auth_router
 from app.api.v1.catalog import router as catalog_router
 from app.api.v1.cart import router as cart_router
@@ -16,10 +18,21 @@ from app.api.v1.engagement import router as engagement_router
 from app.api.v1.admin import router as admin_router
 from app.middleware.security import security_headers_middleware
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        init_db_and_tables(auto_seed=True)
+    except Exception as exc:
+        logging.getLogger("friends_brand.api").warning(f"Database initialization warning on startup: {exc}")
+    yield
+
+
 app = FastAPI(
     title="Friend's Brand API",
     version="0.1.0",
     description="API foundation for an original premium fashion commerce platform.",
+    lifespan=lifespan,
 )
 app.state.logger = logging.getLogger("friends_brand.api")
 

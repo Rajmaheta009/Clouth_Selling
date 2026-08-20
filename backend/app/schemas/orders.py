@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -20,6 +21,11 @@ class ShippingAddressInput(BaseModel):
     state: str = Field(min_length=2, max_length=100)
     postal_code: str = Field(min_length=3, max_length=20)
     country: str = Field(default="India", min_length=2, max_length=100)
+
+
+class AddressResponse(ShippingAddressInput):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
 
 
 class OrderCreate(BaseModel):
@@ -53,7 +59,9 @@ class OrderResponse(BaseModel):
     total_amount: Decimal
     payment_status: PaymentStatus
     payment_method: str | None
-    items: list[OrderItemResponse]
+    created_at: datetime | None = None
+    shipping_address: AddressResponse | None = None
+    items: list[OrderItemResponse] = []
 
 
 class OrderStatusUpdate(BaseModel):

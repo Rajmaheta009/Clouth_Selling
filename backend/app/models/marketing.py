@@ -68,6 +68,7 @@ class ContactMessage(Base):
     phone: Mapped[str | None] = mapped_column(String(32))
     subject: Mapped[str] = mapped_column(String(180))
     message: Mapped[str] = mapped_column(Text)
+    admin_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[ContactStatus] = mapped_column(Enum(ContactStatus, values_callable=enum_values), default=ContactStatus.NEW)
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]

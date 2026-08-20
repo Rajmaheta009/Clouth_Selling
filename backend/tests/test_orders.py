@@ -48,11 +48,17 @@ def test_checkout_uses_database_price_and_idempotency() -> None:
             assert response.status_code == 201
             assert response.json()["subtotal"] == "3000.00"
             assert response.json()["total_amount"] == "3150.00"
+            assert response.json()["shipping_address"]["city"] == "Pune"
+            assert response.json()["created_at"] is not None
             repeated = client.post("/api/v1/orders", headers=headers, json=payload)
             assert repeated.status_code == 201
             assert repeated.json()["id"] == response.json()["id"]
             admin_denied = client.get("/api/v1/admin/dashboard", headers=headers)
             assert admin_denied.status_code == 403
+
+        with TestingSession() as db:
+            var = db.get(ProductVariant, variant_id)
+            assert var.stock_quantity == 2
     finally:
         app.dependency_overrides.clear()
         Base.metadata.drop_all(engine)

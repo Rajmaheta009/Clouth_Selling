@@ -92,3 +92,23 @@ def test_role_guard_rejects_non_admin_users() -> None:
     with pytest.raises(HTTPException) as error:
         admin_guard(User(role=UserRole.CUSTOMER))
     assert error.value.status_code == 403
+
+
+def test_profile_and_password_update(client: TestClient) -> None:
+    registration = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Asha Rao", "email": "asha@example.com", "password": "correct horse battery staple"},
+    )
+    tokens = registration.json()
+    auth_header = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    update_res = client.put("/api/v1/auth/profile", headers=auth_header, json={"name": "Asha K. Rao", "phone": "+91 99999 88888"})
+    assert update_res.status_code == 200
+    assert update_res.json()["name"] == "Asha K. Rao"
+    assert update_res.json()["phone"] == "+91 99999 88888"
+
+    pw_res = client.put("/api/v1/auth/password", headers=auth_header, json={"current_password": "correct horse battery staple", "new_password": "new secure password 123"})
+    assert pw_res.status_code == 200
+
+    login_new = client.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": "new secure password 123"})
+    assert login_new.status_code == 200

@@ -7,7 +7,7 @@ from pydantic import model_validator
 class Settings(BaseSettings):
     app_name: str = "Friend's Brand API"
     environment: str = "development"
-    database_url: str = "postgresql+psycopg://fashion:fashion@localhost:5432/fashion"
+    database_url: str = "postgresql://postgres:postgres@localhost/fashion"
     jwt_secret_key: str = "change-me-in-development"
     jwt_access_token_expire_minutes: int = 30
     jwt_refresh_token_expire_days: int = 14
